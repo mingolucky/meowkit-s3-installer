@@ -1,39 +1,48 @@
-import { prepareDownload, chooseDownloadPort } from "./serial.js";
-import { loadSdk, loadRelease, flashFirmware } from "./flasher.js";
+import { prepareDownload, chooseDownloadPort } from "./serial.js?v=2";
+import { loadSdk, loadRelease, downloadImage, openDownload, flashFirmware } from "./flasher.js?v=2";
 
 const $ = id => document.getElementById(id);
 const manifestUrl = new URL("../../stable/manifest.json", location.href);
-const flashPhases = new Set(["downloading", "connecting", "erasing", "writing", "restarting"]);
-const busyPhases = new Set(["loading", "selecting", "preparing", "waiting", "cancelling", ...flashPhases]);
-let sdk, release, port, controller;
-let phase = "loading";
+const flashPhases = new Set(["installing", "erasing", "writing", "verifying", "restarting"]);
+const busyPhases = new Set(["loading", "preloading", "selecting", "preparing", "waiting", "cancelling", "connecting", "disconnecting", ...flashPhases]);
+const started = performance.now();
+let sdk, release, bytes, session, controller;
+let phase = "initializing";
 
 function actions() {
   const busy = busyPhases.has(phase);
-  const loaded = Boolean(sdk && release);
-  $("connect").disabled = busy || (!loaded && phase !== "load-error");
-  $("download-port").disabled = busy || !loaded;
-  $("recovery-connect").disabled = busy || !loaded;
-  $("install").hidden = !port;
-  $("install").disabled = busy || !loaded || !port || phase !== "ready";
+  const loaded = Boolean(sdk && release && bytes);
+  $("connect").disabled = busy || Boolean(session) || (!loaded && phase !== "load-error");
+  $("download-port").disabled = busy || Boolean(session) || !loaded;
+  $("recovery-connect").disabled = busy || Boolean(session) || !loaded;
+  $("install").hidden = !session;
+  $("install").disabled = busy || !loaded || !session || phase !== "ready";
+  $("disconnect").hidden = !session;
+  $("disconnect").disabled = busy || phase !== "ready";
   $("erase").disabled = busy || !loaded;
   $("cancel").hidden = !["preparing", "waiting", "cancelling"].includes(phase);
   $("cancel").disabled = phase === "cancelling";
 }
 
-function status(next, message, progress) {
-  phase = next;
-  $("status").textContent = message;
-  $("status").dataset.state = next;
-  $("progress").hidden = !flashPhases.has(next);
-  if (progress === undefined) $("progress").removeAttribute("value");
-  else $("progress").value = progress;
-  actions();
+function log(message) {
+  const text = String(message).replace(/\r/g, "").trimEnd();
+  if (!text) return;
+  const time = ((performance.now() - started) / 1000).toFixed(3);
+  const entries = text.split("\n").map(line => `[+${time}s] ${line}`).join("\n");
+  const lines = ($("log").textContent + entries + "\n").split("\n");
+  $("log").textContent = lines.slice(-200).join("\n");
 }
 
-function log(message) {
-  const lines = ($("log").textContent + String(message) + "\n").split("\n");
-  $("log").textContent = lines.slice(-150).join("\n");
+function status(next, text, progress) {
+  if (next !== phase) log(`${next}: ${text}`);
+  phase = next;
+  $("status").textContent = text;
+  $("status").dataset.state = next;
+  $("progress").hidden = !busyPhases.has(next) || ["selecting", "cancelling", "disconnecting"].includes(next);
+  if (progress === undefined) $("progress").removeAttribute("value");
+  else $("progress").value = progress;
+  if (next === "error" || next === "load-error") $("log-details").open = true;
+  actions();
 }
 
 function message(error) {
@@ -41,85 +50,111 @@ function message(error) {
   if (error?.name === "AbortError") return "Connection cancelled. You can connect again when ready.";
   if (error?.name === "NotAllowedError" || error?.name === "SecurityError")
     return "Serial port access was not allowed. Check your browser's site permissions, then try again.";
-  if (/open|busy|access|locked|in use/i.test(String(error)))
+  if (error?.name === "NetworkError" && /open|lost|disconnect/i.test(String(error)))
+    return "The USB port could not be opened or disappeared. If MeowKit restarted, reconnect its application port with Connect MeowKit. If no port returns, use BOOT recovery below.";
+  if (/busy|access|locked|in use/i.test(String(error)))
     return "Could not open the USB port. Close PC Monitor and other serial applications, then try again.";
   return error?.message || String(error);
 }
 
 function needPort(text, next = "permission") {
-  port = undefined;
+  session = undefined;
   $("download-port").hidden = false;
   status(next, text);
 }
 
-function ready(selected) {
-  if (selected.connected === false) {
-    needPort("The selected port disconnected. Reconnect MeowKit, then select its download port again.");
-    return;
+async function closeSession(active) {
+  if (session === active) session = undefined;
+  try {
+    await active?.close();
+    return true;
+  } catch (error) {
+    log(`Connection cleanup: ${message(error)}`);
+    $("log-details").open = true;
+    return false;
   }
-  port = selected;
+}
+
+async function connectDownload(selected) {
+  if (selected.connected === false) throw new Error("The selected download port disconnected. Reconnect MeowKit and select it again.");
+  status("connecting", "Opening the download connection immediately...");
+  const active = await openDownload({ sdk, port: selected, status, log });
+  if (active.closed || selected.connected === false) {
+    await closeSession(active);
+    throw new Error("The download connection was lost. Reconnect MeowKit and select its port again.");
+  }
+  session = active;
   $("download-port").hidden = true;
-  status("ready", `Download port selected. Select Install v${release.manifest.version} to continue.`);
+  status("ready", `Download connection ready. Firmware is preloaded. Select Install v${release.manifest.version}, or Disconnect to release the port.`);
+}
+
+async function releaseReady(text, next = "permission") {
+  if (phase !== "ready" || !session) return;
+  const active = session;
+  session = undefined;
+  status("disconnecting", "Releasing the download connection...");
+  const closed = await closeSession(active);
+  needPort(closed ? text : "The connection could not be fully released. Reconnect the USB cable before selecting the download port again.", closed ? next : "error");
 }
 
 async function initialize() {
-  sdk = release = port = undefined;
+  sdk = release = bytes = session = undefined;
   if (!("serial" in navigator) || !window.isSecureContext) {
     status("unsupported", !window.isSecureContext ? "Open this installer over HTTPS or localhost." :
       "Use a desktop browser with Web Serial, such as Chrome or Edge.");
     return;
   }
-  status("loading", "Loading installer…");
+  status("loading", "Loading installer...");
   try {
     [sdk, release] = await Promise.all([loadSdk(), loadRelease(manifestUrl)]);
     $("version").textContent = `Latest stable version: v${release.manifest.version}`;
     $("install").textContent = `Install v${release.manifest.version}`;
-    status("idle", "Turn on MeowKit and connect a USB data cable, then select Connect MeowKit.");
+    status("preloading", "Downloading and verifying firmware before connecting...");
+    bytes = await downloadImage(release);
+    log(`Firmware preloaded and verified: ${bytes.byteLength} bytes.`);
+    status("idle", "Firmware is ready. Turn on MeowKit and connect a USB data cable, then select Connect MeowKit.");
   } catch (error) {
-    sdk = release = undefined;
+    sdk = release = bytes = undefined;
     $("connect").textContent = "Reload installer";
-    status("load-error", "Could not load the installer. Check your connection, then select Reload installer.");
+    status("load-error", "Could not preload the installer and firmware. Check your connection, then select Reload installer.");
     log(error);
   }
 }
 
 $("connect").addEventListener("click", async () => {
-  if (busyPhases.has(phase)) return;
+  if (busyPhases.has(phase) || session) return;
   if (phase === "load-error") { location.reload(); return; }
-  if (!sdk || !release) return;
+  if (!sdk || !release || !bytes) return;
   controller = new AbortController();
   const signal = controller.signal;
-  port = undefined;
   $("download-port").hidden = true;
   status("selecting", "Select the MeowKit USB port in your browser.");
   try {
-    // Invoke the chooser within this click, before any asynchronous work.
     const result = await prepareDownload({ signal, status: (...args) => {
       if (!signal.aborted) status(...args);
     } });
     if (signal.aborted) throw new DOMException("Connection cancelled", "AbortError");
-    if (result.port) { ready(result.port); return; }
-    const text = result.reason === "timeout"
-      ? "Download mode was not confirmed. Select the download port if it is available, reconnect and try again, or use BOOT recovery below."
-      : "The application USB port disconnected. Select the download port to grant browser permission and continue.";
-    needPort(text);
+    if (result.port) { await connectDownload(result.port); return; }
+    needPort(result.reason === "timeout"
+      ? "Download mode was not confirmed. Select the download port if available, reconnect and try again, or use BOOT recovery below."
+      : "The application USB port disconnected. Select the download port now; the installer will open it immediately after selection.");
   } catch (error) {
-    port = undefined;
-    status(error?.name === "AbortError" || error?.name === "NotFoundError" ? "idle" : "error", message(error));
-    if (error?.name !== "AbortError" && error?.name !== "NotFoundError") log(error);
+    await closeSession(session);
+    const cancelled = error?.name === "AbortError" || error?.name === "NotFoundError";
+    if (cancelled) status("idle", message(error));
+    else { needPort(message(error), "error"); log(error); }
   } finally {
     controller = undefined;
   }
 });
 
 async function selectDownloadPort() {
-  if (busyPhases.has(phase) || !sdk || !release) return;
-  port = undefined;
-  status("selecting", "Select USB JTAG/serial debug unit for your MeowKit.");
+  if (busyPhases.has(phase) || session || !sdk || !release || !bytes) return;
+  status("selecting", "Select USB JTAG/serial debug unit. The installer will connect immediately.");
   try {
-    // This function is called directly by either download-port button.
-    ready(await chooseDownloadPort());
+    await connectDownload(await chooseDownloadPort());
   } catch (error) {
+    await closeSession(session);
     needPort(message(error), error?.name === "NotFoundError" ? "permission" : "error");
     if (error?.name !== "NotFoundError") log(error);
   }
@@ -129,42 +164,45 @@ $("recovery-connect").addEventListener("click", selectDownloadPort);
 $("cancel").addEventListener("click", () => {
   if (!controller || !["preparing", "waiting"].includes(phase)) return;
   controller.abort();
-  status("cancelling", "Cancelling the connection request…");
+  status("cancelling", "Cancelling the connection request...");
+});
+$("disconnect").addEventListener("click", () => {
+  void releaseReady("Connection released. Select the download port again to reconnect.");
 });
 
 $("install").addEventListener("click", async () => {
-  if (phase !== "ready" || !sdk || !release || !port) return;
-  if (port.connected === false) {
-    needPort("MeowKit disconnected. Reconnect it, then select its download port again.");
+  if (phase !== "ready" || !session || !bytes) return;
+  if (session.closed || session.port.connected === false) {
+    await releaseReady("MeowKit disconnected. Reconnect it, then select the download port again.", "error");
     return;
   }
-  const selected = port;
+  const active = session;
   const erase = $("erase").checked;
-  status("downloading", "Downloading and verifying firmware…");
+  status("installing", "Starting installation from the preloaded firmware...");
   try {
-    const result = await flashFirmware({ sdk, port: selected, release, erase, status, log });
+    const result = await flashFirmware({ session: active, bytes, erase, status, log });
     if (!result.written) throw new Error("Firmware installation was not completed.");
-    port = undefined;
+    session = undefined;
     $("download-port").hidden = true;
     status("finished", result.restartError
       ? "Firmware installed, but automatic restart was not confirmed. Turn MeowKit off and on to start the new firmware."
       : "Firmware installed. A restart was requested. If MeowKit does not start, turn it off and on.");
   } catch (error) {
+    session = undefined;
+    // flashFirmware has finished its own finally cleanup before this runs.
+    await closeSession(active);
     needPort(`Installation stopped. ${message(error)} Select the download port again before retrying.`, "error");
     log(error);
   }
 });
 
 navigator.serial?.addEventListener("disconnect", event => {
-  if ((event.port || event.target) !== port) return;
-  port = undefined;
-  if (phase === "ready") {
-    needPort("MeowKit disconnected. Reconnect it, then select its download port. If it starts normally, select Connect MeowKit again.");
-  } else {
-    // A reset during the final restart is expected; let the flasher finish
-    // cleanup before enabling another operation after any other disconnect.
-    actions();
+  if (!session || (event.port || event.target) !== session.port) return;
+  if (flashPhases.has(phase)) {
+    log(`USB download port disconnected during ${phase}.`);
+    return; // The flasher owns cleanup until its operation finishes.
   }
+  void releaseReady("The download connection disconnected. Reconnect MeowKit and select its port again. If it restarted, see the older firmware note below.", "error");
 });
 
 window.addEventListener("beforeunload", event => {
@@ -172,6 +210,10 @@ window.addEventListener("beforeunload", event => {
     event.preventDefault();
     event.returnValue = "";
   }
+});
+window.addEventListener("pagehide", () => {
+  controller?.abort();
+  if (!flashPhases.has(phase)) void releaseReady("Connection released. Select the download port again to reconnect.");
 });
 
 initialize();

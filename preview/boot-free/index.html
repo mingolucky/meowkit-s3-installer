@@ -6,7 +6,7 @@
   <meta name="description" content="Official MeowKit browser-based firmware installer.">
   <title>MeowKit BOOT-free Installer Test</title>
   <meta name="robots" content="noindex">
-  <script type="module" src="./installer.js"></script>
+  <script type="module" src="./installer.js?v=2"></script>
   <style>
     :root { color-scheme: light; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; --text:#111; --muted:#6a6a6a; --line:#e7e7e7; --surface:#f7f7f7; --button:#111; --warning-bg:#fff4f2; --warning-text:#b42318; }
     * { box-sizing:border-box; }
@@ -48,7 +48,7 @@
 <body>
   <main class="installer">
     <header class="hero">
-      <p class="version">BOOT-free update ? Test page</p>
+      <p class="version">BOOT-free update - Test page</p>
       <h1>Update your MeowKit</h1>
       <p class="version" id="version">Latest stable version: v1.0.4</p>
       <p class="description">Connect MeowKit and install the latest official firmware from your browser.</p>
@@ -59,23 +59,25 @@
       <ol class="steps">
         <li class="step"><span class="step-number" aria-hidden="true">1</span><div class="step-content"><p><strong>Turn on MeowKit</strong> and connect it to your computer with a USB data cable. Close PC Monitor and other serial applications.</p></div></li>
         <li class="step"><span class="step-number" aria-hidden="true">2</span><div class="step-content"><p>Select <strong>Connect MeowKit</strong>, then choose MeowKit's USB port. Keep the cable connected while the installer requests download mode. MeowKit's screen is normally off in this mode.</p></div></li>
-        <li class="step"><span class="step-number" aria-hidden="true">3</span><div class="step-content"><p>When prompted, select <strong>Select download port</strong> and choose <span class="ui-label">USB JTAG/serial debug unit</span>. This second selection gives the browser permission for the download port. Then select <strong>Install</strong>.</p></div></li>
+        <li class="step"><span class="step-number" aria-hidden="true">3</span><div class="step-content"><p>When prompted, select <strong>Select download port</strong> and choose <span class="ui-label">USB JTAG/serial debug unit</span>. The installer opens the connection immediately after you grant access. Wait for <strong>Download connection ready</strong>, then select <strong>Install</strong>.</p></div></li>
       </ol>
     </section>
     <section class="phase" aria-labelledby="install-heading">
       <h2 id="install-heading">Install firmware</h2>
-      <p class="phase-description">Keep MeowKit connected until installation finishes.</p>
+      <p class="phase-description">Firmware is downloaded and verified before you connect. Keep MeowKit connected until installation finishes, or use Disconnect to release a ready connection without installing.</p>
       <div class="actions">
         <button id="connect" class="install-button" disabled>Connect MeowKit</button>
         <button id="download-port" class="install-button" hidden>Select download port</button>
         <button id="install" class="install-button" hidden>Install</button>
+        <button id="disconnect" class="install-button secondary" hidden>Disconnect</button>
         <button id="cancel" class="install-button secondary" hidden>Cancel</button>
       </div>
-      <p id="status" class="status" role="status" aria-live="polite">Loading installer…</p>
+      <p id="status" class="status" role="status" aria-live="polite">Loading installer and firmware...</p>
       <progress id="progress" max="100" aria-label="Firmware installation progress" hidden></progress>
       <label class="erase-option"><input id="erase" type="checkbox"> Erase all flash before installing. This removes saved settings and data in internal flash.</label>
       <div class="notice">Use Chrome or Edge on a desktop computer and connect one MeowKit at a time. The application and download ports need separate browser permission. Back up your settings first: installing a complete firmware image may reset them, even without a full erase.</div>
-      <details><summary>Installation log</summary><pre id="log" aria-label="Installation log"></pre></details>
+      <div class="notice" id="legacy-note"><strong>Older v1.0.4 restarting during port selection?</strong> Some builds may restart after about 9 seconds while you select the first download port. This page cannot stop that timer before you grant USB access. If this happens, compile and flash the updated local firmware (<span class="ui-label">usb_download.cpp</span>) once. This test page still installs published v1.0.4, which does not include that fix.</div>
+      <details id="log-details"><summary>Installation log</summary><pre id="log" aria-label="Installation log"></pre></details>
       <noscript><p class="warning">Enable JavaScript to use the firmware installer.</p></noscript>
     </section>
     <section class="phase" aria-labelledby="recovery-heading">

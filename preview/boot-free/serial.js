@@ -68,10 +68,8 @@ export async function prepareDownload({ serial = navigator.serial, signal, statu
     while (now() - started < timeout) {
       check(signal);
       if (departed || source.connected === false) {
-        await wait(800, signal); // Allow the new download interface to enumerate.
-        check(signal);
         // Web Serial cannot identify the same physical device across PID changes.
-        // Always ask the user to select the ROM port with a fresh click.
+        // The chooser updates as ports appear; let the user open it immediately.
         return { mode: "permission", reason: "new-permission" };
       }
       await wait(200, signal);
