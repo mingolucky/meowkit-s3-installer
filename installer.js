@@ -1,8 +1,8 @@
-import { prepareDownload, chooseDownloadPort } from "./serial.js?v=2";
-import { loadSdk, loadRelease, downloadImage, openDownload, flashFirmware } from "./flasher.js?v=2";
+import { prepareDownload, chooseDownloadPort } from "./serial.js?v=1.0.5";
+import { loadSdk, loadRelease, downloadImage, openDownload, flashFirmware } from "./flasher.js?v=1.0.5";
 
 const $ = id => document.getElementById(id);
-const manifestUrl = new URL("../../stable/manifest.json", location.href);
+const manifestUrl = new URL($("installer").dataset.manifest, document.baseURI);
 const flashPhases = new Set(["installing", "erasing", "writing", "verifying", "restarting"]);
 const busyPhases = new Set(["loading", "preloading", "selecting", "preparing", "waiting", "cancelling", "connecting", "disconnecting", ...flashPhases]);
 const started = performance.now();

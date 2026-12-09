@@ -2,8 +2,8 @@
 // ESP32-S3 RTC reset/watchdog backports follow Espressif esptool v4.9.0:
 // https://github.com/espressif/esptool/blob/v4.9.0/esptool/targets/esp32s3.py
 // and MeowKit firmware build_scripts/esptool_meowkit.py.
-import { delay, kind } from "./serial.js?v=2";
-import "./vendor/md5.min.js?v=2";
+import { delay, kind } from "./serial.js?v=1.0.5";
+import "./vendor/md5.min.js?v=1.0.5";
 
 export const SDK_URL = "https://unpkg.com/esptool-js@0.6.0/bundle.js";
 export const loadSdk = () => import(SDK_URL);
