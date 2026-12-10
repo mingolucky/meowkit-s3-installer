@@ -13,4 +13,3 @@ The loader uses [esptool-js 0.6.0](https://github.com/espressif/esptool-js/tree/
 ## Local preview
 
 From the installer repository directory, run `python -m http.server 8766 --bind 127.0.0.1`, then open [http://127.0.0.1:8766/](http://127.0.0.1:8766/) in desktop Chrome or Edge. Localhost supports Web Serial; do not open `index.html` as a local file. The preview uses the same `stable/manifest.json`, firmware BIN, and checksum as the public installer.
-
