@@ -14,6 +14,3 @@ The loader uses [esptool-js 0.6.0](https://github.com/espressif/esptool-js/tree/
 
 From the installer repository directory, run `python -m http.server 8766 --bind 127.0.0.1`, then open [http://127.0.0.1:8766/](http://127.0.0.1:8766/) in desktop Chrome or Edge. Localhost supports Web Serial; do not open `index.html` as a local file. The preview uses the same `stable/manifest.json`, firmware BIN, and checksum as the public installer.
 
-## Shopify download page
-
-Paste [`shopify/download.liquid`](shopify/download.liquid) into the Download page's Custom Liquid section. It uses the official installer scripts and stable firmware manifest hosted by GitHub Pages. The page ends after the BOOT recovery section, without extra firmware-download or standalone-installer links.
