@@ -1,5 +1,5 @@
-import { prepareDownload, chooseDownloadPort } from "./serial.js?v=1.0.5";
-import { loadSdk, loadRelease, downloadImage, openDownload, flashFirmware } from "./flasher.js?v=1.0.5";
+import { prepareDownload, chooseDownloadPort } from "./serial.js?v=1.0.6";
+import { loadSdk, loadRelease, downloadImage, openDownload, flashFirmware } from "./flasher.js?v=1.0.6";
 
 const $ = id => document.getElementById(id);
 const manifestUrl = new URL($("installer").dataset.manifest, document.baseURI);
