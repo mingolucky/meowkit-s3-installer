@@ -1,5 +1,5 @@
-import { prepareDownload, chooseDownloadPort } from "./serial.js?v=1.0.6-brand";
-import { loadSdk, loadRelease, downloadImage, openDownload, flashFirmware } from "./flasher.js?v=1.0.6-brand";
+import { prepareDownload, chooseDownloadPort } from "./serial.js?v=1.0.6-flows";
+import { loadSdk, loadRelease, downloadImage, openDownload, flashFirmware } from "./flasher.js?v=1.0.6-flows";
 
 const $ = id => document.getElementById(id);
 const manifestUrl = new URL($("installer").dataset.manifest, document.baseURI);
@@ -8,10 +8,28 @@ const busyPhases = new Set(["loading", "preloading", "selecting", "preparing", "
 const started = performance.now();
 let sdk, release, bytes, session, controller;
 let phase = "initializing";
+let flow = "boot";
+
+function flowLocked() {
+  return Boolean(session) || (busyPhases.has(phase) && !["loading", "preloading"].includes(phase));
+}
+
+function readyMessage() {
+  return flow === "boot"
+    ? "Firmware is ready. Follow the BOOT steps above, then select Connect download port."
+    : "Firmware is ready. Turn on MeowKit-S3 and connect a USB data cable, then select Connect MeowKit-S3.";
+}
 
 function actions() {
   const busy = busyPhases.has(phase);
   const loaded = Boolean(sdk && release && bytes);
+  $("boot-steps").hidden = flow !== "boot";
+  $("boot-free-steps").hidden = flow !== "boot-free";
+  $("flow-boot").checked = flow === "boot";
+  $("flow-boot-free").checked = flow === "boot-free";
+  $("flow-boot").disabled = $("flow-boot-free").disabled = flowLocked();
+  $("connect").hidden = phase !== "load-error" && (flow !== "boot-free" || Boolean(session));
+  $("recovery-connect").hidden = phase === "load-error" || flow !== "boot" || Boolean(session) || !$("download-port").hidden;
   $("connect").disabled = busy || Boolean(session) || (!loaded && phase !== "load-error");
   $("download-port").disabled = busy || Boolean(session) || !loaded;
   $("recovery-connect").disabled = busy || Boolean(session) || !loaded;
@@ -46,12 +64,12 @@ function status(next, text, progress) {
 }
 
 function message(error) {
-  if (error?.name === "NotFoundError") return "No port selected. Connect MeowKit-S3 and try again when ready.";
+  if (error?.name === "NotFoundError") return "No port selected. Follow the steps above and try again when ready.";
   if (error?.name === "AbortError") return "Connection cancelled. You can connect again when ready.";
   if (error?.name === "NotAllowedError" || error?.name === "SecurityError")
     return "Serial port access was not allowed. Check your browser's site permissions, then try again.";
   if (error?.name === "NetworkError" && /open|lost|disconnect/i.test(String(error)))
-    return "The USB port could not be opened or disappeared. If MeowKit-S3 restarted, reconnect its application port with Connect MeowKit-S3. If no port returns, use BOOT recovery below.";
+    return "The USB port could not be opened or disappeared. Reconnect MeowKit-S3 and try again. For older or unknown firmware, choose First upgrade / not sure of your version above and follow the BOOT steps.";
   if (/busy|access|locked|in use/i.test(String(error)))
     return "Could not open the USB port. Close PC Monitor and other serial applications, then try again.";
   return error?.message || String(error);
@@ -112,7 +130,7 @@ async function initialize() {
     status("preloading", "Downloading and verifying firmware before connecting...");
     bytes = await downloadImage(release);
     log(`Firmware preloaded and verified: ${bytes.byteLength} bytes.`);
-    status("idle", "Firmware is ready. Turn on MeowKit-S3 and connect a USB data cable, then select Connect MeowKit-S3.");
+    status("idle", readyMessage());
   } catch (error) {
     sdk = release = bytes = undefined;
     $("connect").textContent = "Reload installer";
@@ -136,7 +154,7 @@ $("connect").addEventListener("click", async () => {
     if (signal.aborted) throw new DOMException("Connection cancelled", "AbortError");
     if (result.port) { await connectDownload(result.port); return; }
     needPort(result.reason === "timeout"
-      ? "Download mode was not confirmed. Select the download port if available, reconnect and try again, or use BOOT recovery below."
+      ? "Download mode was not confirmed. Select the download port if available, or choose First upgrade / not sure of your version above to use BOOT."
       : "The application USB port disconnected. Select the download port now; the installer will open it immediately after selection.");
   } catch (error) {
     await closeSession(session);
@@ -147,6 +165,18 @@ $("connect").addEventListener("click", async () => {
     controller = undefined;
   }
 });
+
+for (const id of ["flow-boot", "flow-boot-free"]) {
+  $(id).addEventListener("change", () => {
+    if (flowLocked()) { actions(); return; }
+    if (!$(id).checked) return;
+    flow = $(id).value;
+    if (sdk && release && bytes && !busyPhases.has(phase)) {
+      $("download-port").hidden = true;
+      status("idle", readyMessage());
+    } else actions();
+  });
+}
 
 async function selectDownloadPort() {
   if (busyPhases.has(phase) || session || !sdk || !release || !bytes) return;
@@ -202,7 +232,7 @@ navigator.serial?.addEventListener("disconnect", event => {
     log(`USB download port disconnected during ${phase}.`);
     return; // The flasher owns cleanup until its operation finishes.
   }
-  void releaseReady("The download connection disconnected. Reconnect MeowKit-S3 and select its port again. If it restarted, see the older firmware note below.", "error");
+  void releaseReady("The download connection disconnected. Reconnect MeowKit-S3 and select its port again. For older or unknown firmware, choose the first-upgrade option above.", "error");
 });
 
 window.addEventListener("beforeunload", event => {
