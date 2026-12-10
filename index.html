@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Official BOOT-free MeowKit firmware installer for devices running v1.0.6 or later.">
-  <title>MeowKit BOOT-free Firmware Installer</title>
-  <script id="installer" type="module" src="./installer.js?v=1.0.6" data-manifest="./stable/manifest.json"></script>
+  <meta name="description" content="Official BOOT-free MeowKit-S3 firmware installer for devices running v1.0.6 or later.">
+  <title>MeowKit-S3 BOOT-free Firmware Installer</title>
+  <script id="installer" type="module" src="./installer.js?v=1.0.6-brand" data-manifest="./stable/manifest.json"></script>
   <style>
     :root { color-scheme: light; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; --text:#111; --muted:#6a6a6a; --line:#e7e7e7; --surface:#f7f7f7; --button:#111; --warning-bg:#fff4f2; --warning-text:#b42318; }
     * { box-sizing:border-box; }
@@ -47,24 +47,24 @@
 <body>
   <main class="installer">
     <header class="hero">
-      <h1>Update MeowKit, BOOT-free</h1>
+      <h1>Update MeowKit-S3, BOOT-free</h1>
       <p class="version" id="version">Checking the latest stable version…</p>
-      <p class="description">For MeowKit running v1.0.6 or later. Update over USB without pressing BOOT.</p>
+      <p class="description">For MeowKit-S3 running v1.0.6 or later. Update over USB without pressing BOOT.</p>
     </header>
     <section class="phase" aria-labelledby="ready-heading">
-      <h2 id="ready-heading">Get MeowKit ready</h2>
-      <p class="phase-description">Turn on MeowKit normally. With v1.0.6 or later already installed, the installer switches it into download mode over USB. Leave the BOOT button alone.</p>
+      <h2 id="ready-heading">Get MeowKit-S3 ready</h2>
+      <p class="phase-description">Turn on MeowKit-S3 normally. With v1.0.6 or later already installed, the installer switches it into download mode over USB. Leave the BOOT button alone.</p>
       <ol class="steps">
-        <li class="step"><span class="step-number" aria-hidden="true">1</span><div class="step-content"><p><strong>Turn on MeowKit</strong> and connect it to your computer with a USB data cable. Close PC Monitor and other serial applications.</p></div></li>
-        <li class="step"><span class="step-number" aria-hidden="true">2</span><div class="step-content"><p>Select <strong>Connect MeowKit</strong>, then choose MeowKit's USB port. Keep the cable connected while the installer requests download mode. MeowKit's screen is normally off in this mode.</p></div></li>
+        <li class="step"><span class="step-number" aria-hidden="true">1</span><div class="step-content"><p><strong>Turn on MeowKit-S3</strong> and connect it to your computer with a USB data cable. Close PC Monitor and other serial applications.</p></div></li>
+        <li class="step"><span class="step-number" aria-hidden="true">2</span><div class="step-content"><p>Select <strong>Connect MeowKit-S3</strong>, then choose MeowKit-S3's USB port. Keep the cable connected while the installer requests download mode. MeowKit-S3's screen is normally off in this mode.</p></div></li>
         <li class="step"><span class="step-number" aria-hidden="true">3</span><div class="step-content"><p>When prompted, select <strong>Select download port</strong> and choose <span class="ui-label">USB JTAG/serial debug unit</span>. The installer opens the connection immediately after you grant access. Wait for <strong>Download connection ready</strong>, then select <strong>Install</strong>.</p></div></li>
       </ol>
     </section>
     <section class="phase" aria-labelledby="install-heading">
       <h2 id="install-heading">Install firmware</h2>
-      <p class="phase-description">Firmware is downloaded and verified before you connect. Keep MeowKit connected until installation finishes, or use Disconnect to release a ready connection without installing.</p>
+      <p class="phase-description">Firmware is downloaded and verified before you connect. Keep MeowKit-S3 connected until installation finishes, or use Disconnect to release a ready connection without installing.</p>
       <div class="actions">
-        <button id="connect" class="install-button" disabled>Connect MeowKit</button>
+        <button id="connect" class="install-button" disabled>Connect MeowKit-S3</button>
         <button id="download-port" class="install-button" hidden>Select download port</button>
         <button id="install" class="install-button" hidden>Install</button>
         <button id="disconnect" class="install-button secondary" hidden>Disconnect</button>
@@ -73,7 +73,7 @@
       <p id="status" class="status" role="status" aria-live="polite">Loading installer and firmware...</p>
       <progress id="progress" max="100" aria-label="Firmware installation progress" hidden></progress>
       <label class="erase-option"><input id="erase" type="checkbox"> Erase all flash before installing. This removes saved settings and data in internal flash.</label>
-      <div class="notice">Use Chrome or Edge on a desktop computer and connect one MeowKit at a time. The application and download ports need separate browser permission. Back up your settings first: installing a complete firmware image may reset them, even without a full erase.</div>
+      <div class="notice">Use Chrome or Edge on a desktop computer and connect one MeowKit-S3 at a time. The application and download ports need separate browser permission. Back up your settings first: installing a complete firmware image may reset them, even without a full erase.</div>
       <div class="notice" id="legacy-note"><strong>Running v1.0.5 or earlier?</strong> Use BOOT recovery below to install v1.0.6 or later first. Future updates use the BOOT-free steps above.</div>
       <details id="log-details"><summary>Installation log</summary><pre id="log" aria-label="Installation log"></pre></details>
       <noscript><p class="warning">Enable JavaScript to use the firmware installer.</p></noscript>
@@ -84,7 +84,7 @@
       <details>
         <summary>Show BOOT recovery steps</summary>
         <ol class="steps">
-          <li class="step"><span class="step-number" aria-hidden="true">1</span><div class="step-content"><p>Power off MeowKit and disconnect the USB cable.</p></div></li>
+          <li class="step"><span class="step-number" aria-hidden="true">1</span><div class="step-content"><p>Power off MeowKit-S3 and disconnect the USB cable.</p></div></li>
           <li class="step"><span class="step-number" aria-hidden="true">2</span><div class="step-content"><p>Hold the rear <strong>BOOT</strong> button with a Dupont jumper wire. Keep holding BOOT, press and hold the power button for 1–2 seconds, then release the power button. Release BOOT and remove the jumper wire.</p></div></li>
           <li class="step"><span class="step-number" aria-hidden="true">3</span><div class="step-content"><p>Connect a USB data cable. The screen stays off in download mode. Select <strong>Connect download port</strong>, choose <span class="ui-label">USB JTAG/serial debug unit</span>, then select <strong>Install</strong>.</p></div></li>
         </ol>

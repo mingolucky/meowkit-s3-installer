@@ -1,8 +1,8 @@
 # MeowKit-S3 BOOT-free firmware installer
 
-Open the [official installer](https://mingolucky.github.io/meowkit-s3-installer/) in desktop Chrome or Edge and connect one powered MeowKit using a USB data cable.
+Open the [official installer](https://mingolucky.github.io/meowkit-s3-installer/) in desktop Chrome or Edge and connect one powered MeowKit-S3 using a USB data cable.
 
-On devices already running firmware v1.0.6 or later, select **Connect MeowKit** and authorize the application port. MeowKit enters download mode over USB. Select **USB JTAG/serial debug unit**, wait for **Download connection ready**, then select **Install**. If the device runs v1.0.5 or earlier, is blank, or cannot start normally, use the **BOOT recovery** instructions on the page to install v1.0.6 or later first. Subsequent updates use the BOOT-free flow.
+On devices already running firmware v1.0.6 or later, select **Connect MeowKit-S3** and authorize the application port. MeowKit-S3 enters download mode over USB. Select **USB JTAG/serial debug unit**, wait for **Download connection ready**, then select **Install**. If the device runs v1.0.5 or earlier, is blank, or cannot start normally, use the **BOOT recovery** instructions on the page to install v1.0.6 or later first. Subsequent updates use the BOOT-free flow.
 
 The installer verifies the complete image against SHA-256 before connecting and checks the flashed image using the loader's MD5 verification. Disconnect closes a ready session without writing flash. Back up settings before installing a complete image.
 

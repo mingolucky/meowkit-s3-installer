@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // ESP32-S3 RTC reset/watchdog backports follow Espressif esptool v4.9.0:
 // https://github.com/espressif/esptool/blob/v4.9.0/esptool/targets/esp32s3.py
-// and MeowKit firmware build_scripts/esptool_meowkit.py.
-import { delay, kind } from "./serial.js?v=1.0.6";
-import "./vendor/md5.min.js?v=1.0.6";
+// and MeowKit-S3 firmware build_scripts/esptool_meowkit.py.
+import { delay, kind } from "./serial.js?v=1.0.6-brand";
+import "./vendor/md5.min.js?v=1.0.6-brand";
 
 export const SDK_URL = "https://unpkg.com/esptool-js@0.6.0/bundle.js";
 export const loadSdk = () => import(SDK_URL);
@@ -35,12 +35,12 @@ export async function downloadImage(release, fetcher = fetch, cryptoApi = crypto
   if (!entry || entry[1].toLowerCase() !== hash) throw new Error("Firmware checksum verification failed. Installation was stopped.");
   if (bytes.length <= 0x10000 || bytes.length > 16 * 1024 * 1024 || bytes[0] !== 0xe9 || bytes[0x10000] !== 0xe9 ||
       new DataView(bytes.buffer, bytes.byteOffset).getUint16(12, true) !== 9)
-    throw new Error("The downloaded file is not a complete MeowKit ESP32-S3 image.");
+    throw new Error("The downloaded file is not a complete MeowKit-S3 ESP32-S3 image.");
   return bytes;
 }
 
 export async function disableUsbWatchdogs(loader) {
-  if (loader.chip.CHIP_NAME !== "ESP32-S3") throw new Error("This installer supports MeowKit ESP32-S3 devices only.");
+  if (loader.chip.CHIP_NAME !== "ESP32-S3") throw new Error("This installer supports MeowKit-S3 ESP32-S3 devices only.");
   if (((await loader.readReg(0x3fcef14c)) & 0xff) !== 4) return;
   await loader.writeReg(0x600080b0, 0x50d83aa1);
   await loader.writeReg(0x60008098, 0);
@@ -64,7 +64,7 @@ export async function restartApplication(loader) {
 }
 
 export async function openDownload({ sdk, port, status = () => {}, log = () => {}, wait = delay }) {
-  if (kind(port) !== "rom") throw new Error("Select MeowKit's USB JTAG/serial download port.");
+  if (kind(port) !== "rom") throw new Error("Select MeowKit-S3's USB JTAG/serial download port.");
   class MeowKitTransport extends sdk.Transport {
     async connect(baud, options) {
       await super.connect(baud, { ...options, flowControl: "none" });
@@ -92,12 +92,12 @@ export async function openDownload({ sdk, port, status = () => {}, log = () => {
     try { await transport.disconnect(); } catch (error) { log(String(error)); }
   };
   try {
-    status("connecting", "Connecting to MeowKit's download port…");
+    status("connecting", "Connecting to MeowKit-S3's download port…");
     await loader.main("no_reset"); // The selected ROM port is already in download mode.
     if (loader.chip.CHIP_NAME !== "ESP32-S3") throw new Error("The selected device is not an ESP32-S3.");
     const id = await loader.readFlashId();
     const capacity = (id >>> 16) & 0xff;
-    if (capacity < 24 || capacity > 30) throw new Error("MeowKit requires a working 16 MB or larger flash chip.");
+    if (capacity < 24 || capacity > 30) throw new Error("MeowKit-S3 requires a working 16 MB or larger flash chip.");
     return { port, loader, close, get closed() { return closed; } };
   } catch (error) {
     await close();
@@ -112,15 +112,15 @@ export async function flashFirmware({ session, bytes, erase = false, status = ()
   let restartError;
   try {
     if (erase) {
-      status("erasing", "Erasing device flash. Keep MeowKit connected…");
+      status("erasing", "Erasing device flash. Keep MeowKit-S3 connected…");
       await loader.eraseFlash();
     }
-    status("writing", "Installing firmware. Keep MeowKit connected…", 0);
+    status("writing", "Installing firmware. Keep MeowKit-S3 connected…", 0);
     await loader.writeFlash({ fileArray: [{ data: bytes, address: 0 }], flashSize: "keep", flashMode: "keep",
       flashFreq: "keep", eraseAll: false, compress: true,
       calculateMD5Hash: image => globalThis.md5(image),
-      reportProgress: (_index, done, total) => status("writing", "Installing firmware. Keep MeowKit connected…", Math.floor(done * 100 / total)) });
-    status("restarting", "Firmware installed. Restarting MeowKit…", 100);
+      reportProgress: (_index, done, total) => status("writing", "Installing firmware. Keep MeowKit-S3 connected…", Math.floor(done * 100 / total)) });
+    status("restarting", "Firmware installed. Restarting MeowKit-S3…", 100);
     try { await restartApplication(loader); } catch (error) { restartError = error; log(String(error)); }
     await wait(500);
   } finally {

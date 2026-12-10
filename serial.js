@@ -1,4 +1,4 @@
-// USB identity matches MeowKit firmware v1.0.4 and the ESP32-S3 ROM downloader.
+// USB identity matches MeowKit-S3 firmware v1.0.4 and the ESP32-S3 ROM downloader.
 export const APP_FILTER = { usbVendorId: 0x303a, usbProductId: 0x0002 };
 export const ROM_FILTER = { usbVendorId: 0x303a, usbProductId: 0x1001 };
 
@@ -24,7 +24,7 @@ export function delay(ms, signal) {
 export async function chooseDownloadPort(serial = navigator.serial) {
   // requestPort must be called directly from a user click, not from a timer.
   const port = await serial.requestPort({ filters: [ROM_FILTER] });
-  if (kind(port) !== "rom") throw new Error("Select MeowKit's USB JTAG/serial debug unit download port.");
+  if (kind(port) !== "rom") throw new Error("Select MeowKit-S3's USB JTAG/serial debug unit download port.");
   return port;
 }
 
@@ -35,14 +35,14 @@ export async function prepareDownload({ serial = navigator.serial, signal, statu
   const source = await serial.requestPort({ filters: [APP_FILTER, ROM_FILTER] });
   check(signal);
   if (kind(source) === "rom") return { port: source, mode: "already-downloading" };
-  if (kind(source) !== "app") throw new Error("Select the MeowKit application port.");
+  if (kind(source) !== "app") throw new Error("Select the MeowKit-S3 application port.");
 
   let departed = false;
   let touchAttempted = false;
   const onDisconnect = event => { if ((event.port || event.target) === source) departed = true; };
   serial.addEventListener("disconnect", onDisconnect);
   try {
-    status("preparing", "Preparing MeowKit. Keep the USB cable connected…");
+    status("preparing", "Preparing MeowKit-S3. Keep the USB cable connected…");
     try {
       await source.open({ baudRate: 115200 });
       check(signal);
@@ -63,7 +63,7 @@ export async function prepareDownload({ serial = navigator.serial, signal, statu
       }
     }
     check(signal);
-    status("waiting", "MeowKit is restarting into download mode…");
+    status("waiting", "MeowKit-S3 is restarting into download mode…");
     const started = now();
     while (now() - started < timeout) {
       check(signal);
