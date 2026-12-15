@@ -1,18 +1,18 @@
 {
-  "name": "MeowKit-S3",
-  "version": "1.0.6",
-  "new_install_prompt_erase": true,
-  "new_install_improv_wait_time": 0,
-  "builds": [
-    {
-      "chipFamily": "ESP32-S3",
-      "parts": [
-        {
-          "path": "../firmware/v1.0.6/meowkit-s3-v1.0.6.bin",
-          "offset": 0
-        }
-      ]
-    }
-  ],
-  "source_commit": "4eb3c1edd20c9cad269518f71c31196b38532c1a"
+    "name":  "MeowKit-S3",
+    "version":  "1.0.7",
+    "new_install_prompt_erase":  true,
+    "new_install_improv_wait_time":  0,
+    "builds":  [
+                   {
+                       "chipFamily":  "ESP32-S3",
+                       "parts":  [
+                                     {
+                                         "path":  "../firmware/v1.0.7/meowkit-s3-v1.0.7.bin",
+                                         "offset":  0
+                                     }
+                                 ]
+                   }
+               ],
+    "source_commit":  "53fa0943a092580bf490d4095456696d83eaad8c"
 }
